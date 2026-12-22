@@ -38,9 +38,13 @@ const Papers = {
       text: I18n.get( key ),
       on: { click: handler },
     } );
+    // In the Home Screen app a new tab would be a window inside the app: /go
+    // hands the paper to Safari itself, and the site's own address goes there.
     const link = ( key , href ) => Dom.el( "a" , {
       class: "btn btn-sm btn-outline-secondary",
-      attrs: { href: href , target: "_blank" , rel: "noopener noreferrer" },
+      attrs: Dom.homeScreen()
+        ? { href: href.startsWith( "/" ) ? href : Dom.safari( href ) }
+        : { href: href , target: "_blank" , rel: "noopener noreferrer" },
       text: I18n.get( key ),
     } );
     const send = button( "papers.prma_button" , () => this.send( paper ) );

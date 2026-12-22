@@ -23,6 +23,17 @@ const Dom = {
     if ( element ) element.textContent = value == null ? "" : String( value );
   },
 
+  // True in the app on an iPhone's or iPad's Home Screen, which has its own
+  // cookies and shows other sites in a window of its own, not in Safari.
+  homeScreen() {
+    return window.navigator.standalone === true;
+  },
+
+  // The same web address, written so that iOS always opens it in Safari.
+  safari( address ) {
+    return new URL( address , window.location.origin ).href.replace( /^http/i , "x-safari-http" );
+  },
+
   clear( element ) {
     if ( element ) element.replaceChildren();
   },
