@@ -310,6 +310,8 @@ const Api = {
   sendPaperToPrma( id )        { return this.post( "/api/papers/" + encodeURIComponent( id ) + "/prma" ); },
   prmaAccount()                { return this.request( "/api/account/prma" ); },
   setPrmaKey( key )            { return this.post( "/api/account/prma" , { key: key } ); },
+  prmaLists()                  { return this.request( "/api/account/prma/lists" ); },
+  setPrmaList( slug )          { return this.post( "/api/account/prma/list" , { slug: slug } ); },
 
   // Files. A piece's body is the file's own bytes, so unlike every other POST
   // its CSRF token goes in a header.

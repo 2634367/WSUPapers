@@ -77,12 +77,14 @@ Every tool POST /mcp offers. Written by scripts/api_docs.sh from the registered 
 | [`papers_delete`](#papers_delete) | [`POST /api/papers/{paper_id}/delete`](api.md#post-apipaperspaper_iddelete) | any key | Delete a paper from your list |
 | [`papers_delete_bulk`](#papers_delete_bulk) | [`POST /api/bulk/papers/delete`](api.md#post-apibulkpapersdelete) | any key | Delete a paper from your list, for many at once |
 | [`papers_list`](#papers_list) | [`GET /api/papers`](api.md#get-apipapers) | any key | List your papers |
+| [`papers_prma_lists`](#papers_prma_lists) | [`GET /api/account/prma/lists`](api.md#get-apiaccountprmalists) | any key | PRMA's scratch lists |
 | [`papers_prma_status`](#papers_prma_status) | [`GET /api/account/prma`](api.md#get-apiaccountprma) | any key | Whether you can send papers to PRMA |
 | [`papers_restore`](#papers_restore) | [`POST /api/papers/{paper_id}/restore`](api.md#post-apipaperspaper_idrestore) | any key | Restore a deleted paper |
 | [`papers_restore_bulk`](#papers_restore_bulk) | [`POST /api/bulk/papers/restore`](api.md#post-apibulkpapersrestore) | any key | Restore a deleted paper, for many at once |
 | [`papers_save`](#papers_save) | [`POST /api/papers`](api.md#post-apipapers) | any key | Save a paper |
 | [`papers_send_to_prma`](#papers_send_to_prma) | [`POST /api/papers/{paper_id}/prma`](api.md#post-apipaperspaper_idprma) | any key | Send a paper to PRMA |
 | [`papers_send_to_prma_bulk`](#papers_send_to_prma_bulk) | [`POST /api/bulk/papers/prma`](api.md#post-apibulkpapersprma) | any key | Send a paper to PRMA, for many at once |
+| [`papers_set_prma_list`](#papers_set_prma_list) | [`POST /api/account/prma/list`](api.md#post-apiaccountprmalist) | any key | Send new papers to a scratch list |
 | [`rename_account`](#rename_account) | [`POST /api/account/rename`](api.md#post-apiaccountrename) | any key | Rename your account |
 | [`revoke_my_other_sessions`](#revoke_my_other_sessions) | [`POST /api/account/sessions/revoke-others`](api.md#post-apiaccountsessionsrevoke-others) | any key | Sign out all your devices |
 | [`revoke_my_session`](#revoke_my_session) | [`POST /api/account/sessions/{session_id}/revoke`](api.md#post-apiaccountsessionssession_idrevoke) | any key | Sign out one of your devices |
@@ -1282,9 +1284,24 @@ The papers you opened while signed in, last opened first, a page at a time. next
 | `q` | string | no |  | Keep papers whose title, DOI or address contains this, in any case. |
 | `sort` | string | no | one of `title`, `opened_at`, `times_opened` | Field to sort the whole list by. Default is last opened first. |
 
+## papers_prma_lists
+
+The scratch lists your PRMA key can send papers to, asked of PRMA now. One is made in PRMA.
+
+|  |  |
+|---|---|
+| Route | [`GET /api/account/prma/lists`](api.md#get-apiaccountprmalists) |
+| Read only | yes |
+| Destructive | no |
+
+**Arguments**
+
+| Field | Type | Required | Limits | Description |
+|---|---|---|---|---|
+
 ## papers_prma_status
 
-PRMA's address, and whether you have saved a key for it. The key is saved on the Account screen, in a browser.
+PRMA's address, whether you have saved a key for it, and the scratch list your new papers go to. The key is saved on the Account screen, in a browser.
 
 |  |  |
 |---|---|
@@ -1333,7 +1350,7 @@ Runs papers_restore once per item: items holds each call's arguments, shared the
 
 ## papers_save
 
-Add a paper to your list and answer where it opens (open_url). One you already have moves to the top, and its times_opened goes up.
+Add a paper to your list and answer where it opens (open_url). One you already have moves to the top, and its times_opened goes up. A new one also goes to your PRMA scratch list, within a few minutes, when you picked one.
 
 |  |  |
 |---|---|
@@ -1382,6 +1399,22 @@ Runs papers_send_to_prma once per item: items holds each call's arguments, share
 | `items` | array of object | yes |  | One entry per thing to change: its id, and any field that differs from shared. |
 | `items[].paper_id` | string | yes |  | The paper's id, from GET /api/papers (papers_list over MCP). |
 | `shared` | object | no |  | Fields every item gets, unless the item sets its own. |
+
+## papers_set_prma_list
+
+From now on every paper new to your list is also sent to this PRMA scratch list, in the background within a few minutes. Papers already on your list are not.
+
+|  |  |
+|---|---|
+| Route | [`POST /api/account/prma/list`](api.md#post-apiaccountprmalist) |
+| Read only | no |
+| Destructive | no |
+
+**Arguments**
+
+| Field | Type | Required | Limits | Description |
+|---|---|---|---|---|
+| `slug` | string | yes | at most 200 characters | A scratch list's slug, from GET /api/account/prma/lists (papers_prma_lists over MCP). Empty stops it. |
 
 ## rename_account
 

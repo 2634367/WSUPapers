@@ -57,6 +57,7 @@ const Papers = {
     const under = paper.doi || paper.url;
     if ( !under.endsWith( paper.title ) ) about.push( Dom.el( "div" , { class: "small text-body-secondary" , text: under } ) );
     if ( paper.prma_sent_at && this.prma ) about.push( Dom.badge( I18n.get( "papers.prma_sent" ) , "success" ) );
+    if ( paper.list_sent_at && this.prma ) about.push( Dom.badge( I18n.get( "papers.list_sent" ) , "success" ) );
 
     Dom.get( "papers-table" ).querySelector( "tbody" ).appendChild( Dom.el( "tr" , { children: [
       Dom.el( "td" , { class: "text-break" , children: about } ),
@@ -115,21 +116,79 @@ const Papers = {
     Dom.onPress( Dom.get( "prma-clear-button" ) , async () => {
       if ( await Dom.confirm( I18n.get( "prma.clear_confirm" ) ) ) await this.saveKey( "" , "prma.cleared" );
     } );
-    this.renderPrma( account.has_key );
+    Dom.get( "prma-list" ).addEventListener( "change" , () => this.saveList() );
+    this.renderPrma( account );
+    // PRMA is asked for its lists only once the card is looked at.
+    new IntersectionObserver( ( entries ) => {
+      if ( entries.some( ( entry ) => entry.isIntersecting ) ) this.loadLists();
+    } ).observe( Dom.get( "prma-panel" ) );
   },
 
-  renderPrma( hasKey ) {
+  // The account as last answered, and whether its lists were asked for.
+  account: null,
+  listsAsked: false,
+
+  renderPrma( account ) {
+    this.account = account;
+    const hasKey = account.has_key;
+    Dom.show( Dom.get( "prma-list-box" ) , hasKey );
+    this.renderLists( account.list ? [ { slug: account.list , name: account.list_name } ] : [] );
+    this.listNote( account.list_note );
     const status = Dom.get( "prma-status" );
     Dom.text( status , I18n.get( hasKey ? "prma.status_set" : "prma.status_none" ) );
     status.className = "badge " + ( hasKey ? "text-bg-success" : "text-bg-secondary" );
     Dom.show( Dom.get( "prma-clear-button" ) , hasKey );
   },
 
+  listNote( words ) {
+    Dom.text( Dom.get( "prma-list-note" ) , words );
+    Dom.show( Dom.get( "prma-list-note" ) , words !== "" );
+  },
+
+  renderLists( lists ) {
+    const option = ( slug , name ) => Dom.el( "option" , { attrs: { value: slug } , text: name } );
+    const select = Dom.get( "prma-list" );
+    select.replaceChildren( option( "" , I18n.get( "prma.list_off" ) ) , ...lists.map( ( list ) => option( list.slug , list.name ) ) );
+    select.value = this.account.list;
+  },
+
+  async loadLists() {
+    if ( this.listsAsked || !this.account.has_key ) return;
+    this.listsAsked = true;
+    try {
+      const lists = ( await Api.prmaLists() ).lists;
+      const chosen = this.account.list;
+      // One since locked, renamed or deleted in PRMA is still what is saved.
+      if ( chosen && !lists.some( ( list ) => list.slug === chosen ) ) lists.push( { slug: chosen , name: this.account.list_name } );
+      this.renderLists( lists );
+      if ( !lists.length ) this.listNote( I18n.get( "prma.list_none" ) );
+    } catch ( error ) {
+      this.listsAsked = false;
+      this.listNote( error.message );
+    }
+  },
+
+  async saveList() {
+    const select = Dom.get( "prma-list" );
+    select.disabled = true;
+    try {
+      this.account = await Api.setPrmaList( select.value );
+      this.listNote( this.account.list_note );
+      Dom.toast( I18n.get( "prma.list_saved" ) , "ok" );
+    } catch ( error ) {
+      App.showError( error.message );
+    }
+    select.value = this.account.list;
+    select.disabled = false;
+  },
+
   async saveKey( key , done ) {
     try {
       const account = await Api.setPrmaKey( key );
       Dom.get( "prma-key" ).value = "";
-      this.renderPrma( account.has_key );
+      this.renderPrma( account );
+      this.listsAsked = false;
+      this.loadLists();
       Dom.toast( I18n.get( done ) , "ok" );
     } catch ( error ) {
       App.showError( error.message );

@@ -32,7 +32,7 @@ from app.core.security import LoadActor , ViewOnly
 from app.core.static_files import StaticServer
 from app.core.skill_origin import skill_origin
 from app.models import webhooks as webhook_models
-from app.papers import titles
+from app.papers import prma , titles
 from app.routes import build_routes
 
 # Open pages per scope with a live screen (app/core/changes.py): each holds a
@@ -110,6 +110,7 @@ def build_app(
     # Nudges open pages when something they show changes. See app/core/changes.
     notifier = changes.Notifier( CHANGES_LIMIT )
     registry.register( titles.JOB_NAME , titles.JOB_INTERVAL_SECONDS , lambda: titles.job( manager , settings , notifier ) )
+    registry.register( prma.JOB_NAME , prma.JOB_INTERVAL_SECONDS , lambda: prma.job( manager , settings , notifier ) )
     # Jobs belong to the whole server, so every scope hears.
     registry.on_change = lambda _name: notifier.tell_everyone_from_thread( "jobs" )
     # One live-tail hub per scope, so a page hears only its own log.

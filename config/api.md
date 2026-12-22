@@ -50,6 +50,8 @@ An error reply is a JSON object whose `error` says what went wrong.
 |---|---|---|---|
 | GET | [`/api/account/prma`](#get-apiaccountprma) | Whether you can send papers to PRMA | browser session or API key, anyone signed in |
 | POST | [`/api/account/prma`](#post-apiaccountprma) | Save or forget your PRMA key | browser session only, anyone signed in |
+| POST | [`/api/account/prma/list`](#post-apiaccountprmalist) | Send new papers to a scratch list | browser session or API key, anyone signed in |
+| GET | [`/api/account/prma/lists`](#get-apiaccountprmalists) | PRMA's scratch lists | browser session or API key, anyone signed in |
 | POST | [`/api/bulk/papers/delete`](#post-apibulkpapersdelete) | Delete a paper from your list, for many at once | browser session or API key, anyone signed in |
 | POST | [`/api/bulk/papers/prma`](#post-apibulkpapersprma) | Send a paper to PRMA, for many at once | browser session or API key, anyone signed in |
 | POST | [`/api/bulk/papers/restore`](#post-apibulkpapersrestore) | Restore a deleted paper, for many at once | browser session or API key, anyone signed in |
@@ -63,7 +65,7 @@ An error reply is a JSON object whose `error` says what went wrong.
 
 Whether you can send papers to PRMA
 
-PRMA's address, and whether you have saved a key for it. The key is saved on the Account screen, in a browser.
+PRMA's address, whether you have saved a key for it, and the scratch list your new papers go to. The key is saved on the Account screen, in a browser.
 
 |  |  |
 |---|---|
@@ -76,13 +78,16 @@ PRMA's address, and whether you have saved a key for it. The key is saved on the
 | Field | Type | Required | Limits | Description |
 |---|---|---|---|---|
 | `has_key` | boolean | yes |  | Whether you have saved a PRMA key. The key itself is never shown. |
+| `list` | string | yes |  | The scratch list your new papers are sent to by themselves. Empty when that is off. |
+| `list_name` | string | yes |  | That list's name when you picked it. |
+| `list_note` | string | yes |  | What to know about the last papers sent there, such as why PRMA refused them. Empty when nothing is wrong. |
 | `url` | string | yes |  | PRMA's address (papers.prma_url). Empty when sending is switched off. |
 
 ### POST /api/account/prma
 
 Save or forget your PRMA key
 
-The key is stored encrypted, used only to send papers to PRMA, and never shown again.
+The key is stored encrypted, used only to send papers to PRMA, and never shown again. Forgetting it also stops sending new papers to a scratch list.
 
 |  |  |
 |---|---|
@@ -101,7 +106,57 @@ The key is stored encrypted, used only to send papers to PRMA, and never shown a
 | Field | Type | Required | Limits | Description |
 |---|---|---|---|---|
 | `has_key` | boolean | yes |  | Whether you have saved a PRMA key. The key itself is never shown. |
+| `list` | string | yes |  | The scratch list your new papers are sent to by themselves. Empty when that is off. |
+| `list_name` | string | yes |  | That list's name when you picked it. |
+| `list_note` | string | yes |  | What to know about the last papers sent there, such as why PRMA refused them. Empty when nothing is wrong. |
 | `url` | string | yes |  | PRMA's address (papers.prma_url). Empty when sending is switched off. |
+
+### POST /api/account/prma/list
+
+Send new papers to a scratch list
+
+From now on every paper new to your list is also sent to this PRMA scratch list, in the background within a few minutes. Papers already on your list are not.
+
+|  |  |
+|---|---|
+| Who may call | browser session or API key, anyone signed in |
+| MCP tool | [`papers_set_prma_list`](mcp.md#papers_set_prma_list) |
+| Errors | 400, 401, 403, 409, 429, 503 |
+
+**Request body**
+
+| Field | Type | Required | Limits | Description |
+|---|---|---|---|---|
+| `csrf_token` | string | no |  | From GET /api/me. Browser sessions only. |
+| `slug` | string | yes | at most 200 characters | A scratch list's slug, from GET /api/account/prma/lists (papers_prma_lists over MCP). Empty stops it. |
+
+**Reply 200**: Success
+
+| Field | Type | Required | Limits | Description |
+|---|---|---|---|---|
+| `has_key` | boolean | yes |  | Whether you have saved a PRMA key. The key itself is never shown. |
+| `list` | string | yes |  | The scratch list your new papers are sent to by themselves. Empty when that is off. |
+| `list_name` | string | yes |  | That list's name when you picked it. |
+| `list_note` | string | yes |  | What to know about the last papers sent there, such as why PRMA refused them. Empty when nothing is wrong. |
+| `url` | string | yes |  | PRMA's address (papers.prma_url). Empty when sending is switched off. |
+
+### GET /api/account/prma/lists
+
+PRMA's scratch lists
+
+The scratch lists your PRMA key can send papers to, asked of PRMA now. One is made in PRMA.
+
+|  |  |
+|---|---|
+| Who may call | browser session or API key, anyone signed in |
+| MCP tool | [`papers_prma_lists`](mcp.md#papers_prma_lists) |
+| Errors | 401, 409, 429, 503 |
+
+**Reply 200**: Success
+
+| Field | Type | Required | Limits | Description |
+|---|---|---|---|---|
+| `lists` | array of [`ScratchList`](#scratchlist) | yes |  |  |
 
 ### POST /api/bulk/papers/delete
 
@@ -212,7 +267,7 @@ The papers you opened while signed in, last opened first, a page at a time. next
 
 Save a paper
 
-Add a paper to your list and answer where it opens (open_url). One you already have moves to the top, and its times_opened goes up.
+Add a paper to your list and answer where it opens (open_url). One you already have moves to the top, and its times_opened goes up. A new one also goes to your PRMA scratch list, within a few minutes, when you picked one.
 
 |  |  |
 |---|---|
@@ -5392,6 +5447,7 @@ One of these:
 | `created_at` | string (date-time) | yes |  |  |
 | `doi` | string | yes |  | Empty when the address does not say. |
 | `id` | string | yes |  |  |
+| `list_sent_at` | string (date-time) or null | yes |  | When it was sent to your PRMA scratch list by itself, or null. |
 | `open_url` | string | yes |  | Where it opens: through the library proxy, or as it is for an open-access site. |
 | `opened_at` | string (date-time) | yes |  | When it was last opened. |
 | `prma_sent_at` | string (date-time) or null | yes |  | When it was last sent to PRMA, or null. |
@@ -5431,6 +5487,13 @@ One of these:
 | Field | Type | Required | Limits | Description |
 |---|---|---|---|---|
 | `credential` | string | yes |  | The key's new credential, shown in this response only. The old one stopped working. |
+
+### ScratchList
+
+| Field | Type | Required | Limits | Description |
+|---|---|---|---|---|
+| `name` | string | yes |  |  |
+| `slug` | string | yes |  |  |
 
 ### Session
 

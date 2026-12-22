@@ -49,7 +49,8 @@ copy its library link, or remove it (with ten minutes to undo).
 - **Titles** are looked up from the DOI at doi.org. Only the DOI is sent.
 - **Send to PRMA** passes a paper to Paper Reference Manager Addons, a separate
   app, to import. The owner sets `papers.prma_url`, and each person saves their
-  own PRMA key on the Account screen.
+  own PRMA key on the Account screen. There they can also pick one of PRMA's
+  scratch lists, and every new paper is then sent to it by itself.
 
 There is no signup: an admin hands out login links or an invite link.
 
@@ -108,7 +109,7 @@ curl -H "Authorization: Bearer $KEY" -H 'Content-Type: application/json' \
 
 The same operations are MCP tools at `/mcp` (`papers_list`, `papers_save`,
 `papers_delete`, `papers_restore`, `papers_send_to_prma`,
-`papers_prma_status`). The full references are [config/api.md](config/api.md)
+`papers_prma_status`, `papers_prma_lists`, `papers_set_prma_list`). The full references are [config/api.md](config/api.md)
 and [config/mcp.md](config/mcp.md).
 
 ## Development

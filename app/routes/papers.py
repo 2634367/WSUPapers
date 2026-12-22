@@ -22,6 +22,7 @@ from app.core.security import actor_from , in_control , scope_from
 from app.core.static_files import StaticServer
 from app.models import RestoreError , to_iso
 from app.models import papers as models
+from app.models import users
 from app.papers import links , prma
 from app.routes.admin import OkReply
 from app.routes.helpers import DateTime , Dir , Page , Paged , Refused , get_config , get_store , match_rows , restore_refusal , sorted_page
@@ -29,6 +30,7 @@ from app.routes.logs import audit
 
 NO_LINK = "no paper link found in that"
 NO_SUCH_PAPER = "no such paper"
+PRMA_OFF = "sending to PRMA is switched off (papers.prma_url)"
 
 
 def _shared( request: Request ) -> tuple[ str , str , str ]:
@@ -84,6 +86,7 @@ class Paper( Reply , kw_only=True ):
     opened_at: Annotated[ DateTime , Meta( description="When it was last opened." ) ]
     created_at: DateTime
     prma_sent_at: Annotated[ DateTime | None , Meta( description="When it was last sent to PRMA, or null." ) ]
+    list_sent_at: Annotated[ DateTime | None , Meta( description="When it was sent to your PRMA scratch list by itself, or null." ) ]
 
 
 def _row( cfg: Config , paper: models.Paper ) -> Paper | None:
@@ -102,6 +105,7 @@ def _row( cfg: Config , paper: models.Paper ) -> Paper | None:
         opened_at=to_iso( paper.opened_at ) ,
         created_at=to_iso( paper.created_at ) ,
         prma_sent_at=to_iso( paper.prma_sent_at ) ,
+        list_sent_at=to_iso( paper.list_sent_at ) ,
     )
 
 
@@ -159,7 +163,7 @@ class SavePaper( RequestType ):
     "POST /api/papers" , summary="Save a paper" ,
     tag="Papers" ,
     description="Add a paper to your list and answer where it opens (open_url). One you already have moves to the top, "
-    "and its times_opened goes up." ,
+    "and its times_opened goes up. A new one also goes to your PRMA scratch list, within a few minutes, when you picked one." ,
     mcp="papers_save" ,  # feature:mcp
 )
 def save_paper( request: Request , body: SavePaper ) -> Paper:
@@ -167,7 +171,9 @@ def save_paper( request: Request , body: SavePaper ) -> Paper:
     link = links.find_url( body.url , body.text , body.title , cfg.papers.proxy_domain )
     if link is None:
         raise Refused( 400 , NO_LINK )
-    paper = models.save_paper( get_store( request ) , actor_from( request ).user.id , link , links.shared_title( body.text , body.title ) )
+    user = actor_from( request ).user
+    to_list = user.prma_list != "" and cfg.papers.prma_url != ""
+    paper = models.save_paper( get_store( request ) , user.id , link , links.shared_title( body.text , body.title ) , to_list )
     _changed( request )
     return _row_or_404( request , paper )
 
@@ -229,7 +235,7 @@ def send_to_prma( request: Request , body: PaperIDPath ) -> SentToPrma:
     cfg , store = get_config( request ) , get_store( request )
     paper = _mine( request , body.paper_id )
     if cfg.papers.prma_url == "":
-        raise Refused( 409 , "sending to PRMA is switched off (papers.prma_url)" )
+        raise Refused( 409 , PRMA_OFF )
     row = _row_or_404( request , paper )
     try:
         message = prma.send( store , actor_from( request ).user , cfg.papers.prma_url , paper.doi or row.url )
@@ -243,16 +249,34 @@ def send_to_prma( request: Request , body: PaperIDPath ) -> SentToPrma:
 class PrmaAccount( Reply ):
     url: Annotated[ str , Meta( description="PRMA's address (papers.prma_url). Empty when sending is switched off." ) ]
     has_key: Annotated[ bool , Meta( description="Whether you have saved a PRMA key. The key itself is never shown." ) ]
+    list: Annotated[ str , Meta( description="The scratch list your new papers are sent to by themselves. Empty when that is off." ) ]
+    list_name: Annotated[ str , Meta( description="That list's name when you picked it." ) ]
+    list_note: Annotated[ str , Meta( description="What to know about the last papers sent there, such as why PRMA refused them. Empty when nothing is wrong." ) ]
+
+
+def _prma_account( request: Request ) -> PrmaAccount:
+    """Read again, not from the session, so a change just made is in it."""
+    user = users.get_user( get_store( request ) , actor_from( request ).user.id )
+    if user is None:
+        raise Refused( 404 , "no such account" )
+    return PrmaAccount(
+        url=get_config( request ).papers.prma_url ,
+        has_key=user.prma_key != "" ,
+        list=user.prma_list ,
+        list_name=user.prma_list_name ,
+        list_note=user.prma_list_note ,
+    )
 
 
 @route(
     "GET /api/account/prma" , summary="Whether you can send papers to PRMA" ,
     tag="Papers" ,
-    description="PRMA's address, and whether you have saved a key for it. The key is saved on the Account screen, in a browser." ,
+    description="PRMA's address, whether you have saved a key for it, and the scratch list your new papers go to. The key is "
+    "saved on the Account screen, in a browser." ,
     mcp="papers_prma_status" , read_only=True ,  # feature:mcp
 )
 def prma_account( request: Request ) -> PrmaAccount:
-    return PrmaAccount( url=get_config( request ).papers.prma_url , has_key=actor_from( request ).user.prma_key != "" )
+    return _prma_account( request )
 
 
 class SetPrmaKey( RequestType ):
@@ -262,12 +286,67 @@ class SetPrmaKey( RequestType ):
 @route(
     "POST /api/account/prma" , summary="Save or forget your PRMA key" ,
     tag="Papers" , access=SESSION_ONLY ,
-    description="The key is stored encrypted, used only to send papers to PRMA, and never shown again." ,
+    description="The key is stored encrypted, used only to send papers to PRMA, and never shown again. Forgetting it also "
+    "stops sending new papers to a scratch list." ,
 )
 def set_prma_key( request: Request , body: SetPrmaKey ) -> PrmaAccount:
+    store , user = get_store( request ) , actor_from( request ).user
     key = body.key.strip()
     if key and not prma.valid_key( key ):
         raise Refused( 400 , "that does not look like an API key" , field="key" )
-    prma.set_key( get_store( request ) , actor_from( request ).user.id , key )
+    prma.set_key( store , user.id , key )
+    # A new key also gets what the old one could not send going again.
+    prma.set_list( store , user.id , user.prma_list if key else "" , user.prma_list_name if key else "" )
     audit( request , KIND_ADMIN , "PRMA key saved" if key else "PRMA key removed" )
-    return PrmaAccount( url=get_config( request ).papers.prma_url , has_key=key != "" )
+    return _prma_account( request )
+
+
+class ScratchList( Reply ):
+    api_name: ClassVar[ str ] = "ScratchList"
+    slug: str
+    name: str
+
+
+class ScratchListsReply( Reply ):
+    lists: list[ ScratchList ]
+
+
+def _scratch_lists( request: Request ) -> list[ tuple[ str , str ] ]:
+    prma_url = get_config( request ).papers.prma_url
+    if prma_url == "":
+        raise Refused( 409 , PRMA_OFF )
+    try:
+        return prma.scratch_lists( get_store( request ) , actor_from( request ).user , prma_url )
+    except prma.SendError as refused:
+        raise Refused( 409 , str( refused ) ) from None
+
+
+@route(
+    "GET /api/account/prma/lists" , summary="PRMA's scratch lists" ,
+    tag="Papers" , errors=( 409 , ) ,
+    description="The scratch lists your PRMA key can send papers to, asked of PRMA now. One is made in PRMA." ,
+    mcp="papers_prma_lists" , read_only=True ,  # feature:mcp
+)
+def prma_lists( request: Request ) -> ScratchListsReply:
+    return ScratchListsReply( lists=[ ScratchList( slug=slug , name=name ) for slug , name in _scratch_lists( request ) ] )
+
+
+class SetPrmaList( RequestType ):
+    slug: Annotated[ str , Meta( max_length=200 , description="A scratch list's slug, from GET /api/account/prma/lists (papers_prma_lists over MCP). Empty stops it." ) ]
+
+
+@route(
+    "POST /api/account/prma/list" , summary="Send new papers to a scratch list" ,
+    tag="Papers" , errors=( 409 , ) ,
+    description="From now on every paper new to your list is also sent to this PRMA scratch list, in the background within a "
+    "few minutes. Papers already on your list are not." ,
+    mcp="papers_set_prma_list" ,  # feature:mcp
+)
+def set_prma_list( request: Request , body: SetPrmaList ) -> PrmaAccount:
+    name = ""
+    if body.slug:
+        name = dict( _scratch_lists( request ) ).get( body.slug , "" )
+        if name == "":
+            raise Refused( 409 , "PRMA has no scratch list by that name that takes papers" )
+    prma.set_list( get_store( request ) , actor_from( request ).user.id , body.slug , name )
+    return _prma_account( request )

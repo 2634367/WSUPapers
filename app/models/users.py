@@ -173,6 +173,12 @@ class User:
     # This person's API key for Paper Reference Manager Addons, sealed like the
     # TOTP secrets. See app/papers/prma.py.
     prma_key: str = ""
+    # The PRMA scratch list this person's new papers are sent to by themselves,
+    # and its name when it was picked. Empty is off. prma_list_note is what they
+    # should know about the last try, "" when there is nothing.
+    prma_list: str = ""
+    prma_list_name: str = ""
+    prma_list_note: str = ""
 
     @property
     def expired( self ) -> bool:
@@ -229,6 +235,9 @@ class User:
             "themes_builtins": self.themes_builtins ,
             "theme_id": self.theme_id ,
             "prma_key": self.prma_key ,
+            "prma_list": self.prma_list ,
+            "prma_list_name": self.prma_list_name ,
+            "prma_list_note": self.prma_list_note ,
         }
 
     @classmethod
@@ -256,6 +265,9 @@ class User:
             themes_builtins=record.get( "themes_builtins" , 0 ) ,
             theme_id=record.get( "theme_id" , "" ) ,
             prma_key=record.get( "prma_key" , "" ) ,
+            prma_list=record.get( "prma_list" , "" ) ,
+            prma_list_name=record.get( "prma_list_name" , "" ) ,
+            prma_list_note=record.get( "prma_list_note" , "" ) ,
         )
 
 

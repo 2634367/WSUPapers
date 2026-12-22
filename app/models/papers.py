@@ -18,6 +18,9 @@ from app.papers.links import TITLE_MAX , Link
 # long to wait after each failed try.
 TITLE_TRIES = 3
 TITLE_RETRY = timedelta( hours=1 )
+# The same for sending a new paper to its person's PRMA scratch list.
+LIST_TRIES = 48
+LIST_RETRY = timedelta( hours=1 )
 
 
 @dataclass
@@ -37,6 +40,12 @@ class Paper:
     created_at: datetime
     opened_at: datetime
     prma_sent_at: datetime | None = None
+    # Waiting to go to the person's PRMA scratch list (app/papers/prma.py), and
+    # when it went.
+    list_due: bool = False
+    list_tries: int = 0
+    list_tried_at: datetime | None = None
+    list_sent_at: datetime | None = None
     deleted_at: datetime | None = None
     deleted_by: int | None = None
 
@@ -58,6 +67,10 @@ class Paper:
             "created_at": to_iso( self.created_at ) ,
             "opened_at": to_iso( self.opened_at ) ,
             "prma_sent_at": to_iso( self.prma_sent_at ) ,
+            "list_due": self.list_due ,
+            "list_tries": self.list_tries ,
+            "list_tried_at": to_iso( self.list_tried_at ) ,
+            "list_sent_at": to_iso( self.list_sent_at ) ,
             "deleted_at": to_iso( self.deleted_at ) ,
             "deleted_by": self.deleted_by ,
         }
@@ -77,6 +90,10 @@ class Paper:
             created_at=from_iso( record[ "created_at" ] ) ,
             opened_at=from_iso( record[ "opened_at" ] ) ,
             prma_sent_at=from_iso( record.get( "prma_sent_at" ) ) ,
+            list_due=record.get( "list_due" , False ) ,
+            list_tries=record.get( "list_tries" , 0 ) ,
+            list_tried_at=from_iso( record.get( "list_tried_at" ) ) ,
+            list_sent_at=from_iso( record.get( "list_sent_at" ) ) ,
             deleted_at=from_iso( record.get( "deleted_at" ) ) ,
             deleted_by=record.get( "deleted_by" ) ,
         )
@@ -91,9 +108,10 @@ def _placeholder( url: str , doi: str ) -> str:
     return ( doi or url.split( "://" , 1 )[ -1 ] )[ :TITLE_MAX ]
 
 
-def save_paper( store: Store , user_id: int , link: Link , title: str = "" ) -> Paper:
+def save_paper( store: Store , user_id: int , link: Link , title: str = "" , to_list: bool = False ) -> Paper:
     """Note that this person opened a paper. One they already have moves to
-    the top rather than being listed twice, and one they deleted comes back."""
+    the top rather than being listed twice, and one they deleted comes back.
+    to_list marks a paper new to them for their PRMA scratch list."""
     now = utc_now()
     wanted = _key( link.url , link.doi )
     with store.transaction() as transaction:
@@ -125,6 +143,7 @@ def save_paper( store: Store , user_id: int , link: Link , title: str = "" ) -> 
                 times_opened=1 ,
                 created_at=now ,
                 opened_at=now ,
+                list_due=to_list ,
             )
         transaction.put( BUCKET_PAPERS , paper.id , paper.to_record() )
     return paper
@@ -176,6 +195,41 @@ def mark_sent( store: Store , paper_id: str ) -> Paper | None:
 
     record = store.update_value( BUCKET_PAPERS , paper_id , mutate )
     return None if record is None else Paper.from_record( record )
+
+
+def due_for_list( store: Store , user_id: int , limit: int ) -> list[ Paper ]:
+    """This person's papers to send to their PRMA scratch list now, oldest first."""
+    now = utc_now()
+    found = [ Paper.from_record( record ) for _ , record in store.all( BUCKET_PAPERS ) if record[ "user_id" ] == user_id and record.get( "list_due" ) ]
+    found = [ paper for paper in found if not paper.deleted and ( paper.list_tried_at is None or now - paper.list_tried_at >= LIST_RETRY ) ]
+    found.sort( key=lambda paper: paper.created_at )
+    return found[ :limit ]
+
+
+def list_tried( store: Store , paper_id: str , sent: bool ) -> None:
+    """Note a try at sending it to the scratch list."""
+
+    def mutate( record: Record ) -> None:
+        now = to_iso( utc_now() )
+        record[ "list_tries" ] = record.get( "list_tries" , 0 ) + 1
+        record[ "list_tried_at" ] = now
+        if sent:
+            record[ "list_sent_at" ] = now
+        record[ "list_due" ] = not sent and record[ "list_tries" ] < LIST_TRIES
+
+    store.update_value( BUCKET_PAPERS , paper_id , mutate )
+
+
+def list_changed( store: Store , user_id: int , on: bool ) -> None:
+    """What waits for a scratch list goes to the newly picked one at once, or
+    nowhere when it was switched off."""
+    waiting = [ record[ "id" ] for _ , record in store.all( BUCKET_PAPERS ) if record[ "user_id" ] == user_id and record.get( "list_due" ) ]
+
+    def mutate( record: Record ) -> None:
+        record[ "list_due" ] , record[ "list_tries" ] , record[ "list_tried_at" ] = on , 0 , None
+
+    for paper_id in waiting:
+        store.update_value( BUCKET_PAPERS , paper_id , mutate )
 
 
 def untitled( store: Store , limit: int ) -> list[ Paper ]:

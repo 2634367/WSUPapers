@@ -781,6 +781,7 @@ papers:
   delete_button: "Remove"
   prma_button: "Send to PRMA"
   prma_sent: "Sent to PRMA"
+  list_sent: "Sent to scratch list"
   # PRMA imports in the background, so this never says imported.
   prma_done: "Sent to PRMA."
 
@@ -798,6 +799,11 @@ prma:
   cleared: "Key removed."
   # Empty this string to stop asking for confirmation.
   clear_confirm: "Remove the PRMA key? You can paste it again later."
+  list_label: "Send new papers to a scratch list"
+  list_hint: "Every paper new to your list here is also sent to this PRMA scratch list, within a few minutes. Papers already on your list are not."
+  list_off: "Off"
+  list_none: "PRMA has no scratch lists yet. Make one there first."
+  list_saved: "Saved."
 
 # The Files screen (static/js/files.js). {name} is the file's name, {percent} how
 # much has gone up, and {count} a number.
@@ -1066,6 +1072,7 @@ jobs:
   job_purge: "Clear out expired records"
   job_prune_logs: "Apply log retention"
   job_backup: "Scheduled backup"
+  job_prma_lists: "Send new papers to PRMA scratch lists"
   job_webhooks: "Send webhooks"
   job_papers: "Look up paper titles"
   job_files: "Clear out deleted and abandoned files"
