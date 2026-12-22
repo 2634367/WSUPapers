@@ -757,10 +757,12 @@ go:
   android_step_3: "To keep a list of what you open, sign in once in Chrome."
   iphone_heading: "Share from an iPhone or iPad"
   iphone_intro: "An iPhone only lets App Store apps into the Share menu, so this takes a shortcut you make once."
-  iphone_step_1: "Open the Shortcuts app and press + for a new shortcut. Name it WSU Papers."
-  iphone_step_2: "Press the information button and turn on Show in Share Sheet."
-  iphone_step_3: "Add the action Open URLs. Paste this address into it, then put Shortcut Input straight after the = sign:"
-  iphone_step_4: "On any paper, press Share and pick WSU Papers."
+  iphone_step_1: "Copy this address:"
+  iphone_step_2: "Get the ready-made shortcut on the iPhone, then press Get Shortcut and Set Up Shortcut."
+  iphone_get: "Get the shortcut"
+  iphone_step_3: "Paste the address when it asks, then press Add Shortcut. Paste it, do not type it: the iPhone capitalizes the first x, and papers then open without being saved to your list."
+  iphone_step_4: "On any paper, press Share and pick Open in WSU Papers. If it is not listed, press View More. The first time, the iPhone asks whether to allow it."
+  iphone_own: "Making your own shortcut with Open URLs? Put Shortcut Input inside the address, straight after the = sign. If it is added with the + button instead, it becomes a second entry, and the iPhone opens this page and the paper's own site as two separate links."
   iphone_note: "Papers open in Safari, not in the app on the Home Screen. To keep a list of what you open, sign in here in Safari as well: the two sign in separately."
 
 # The Papers screen (static/js/papers.js).

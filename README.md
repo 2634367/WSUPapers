@@ -37,8 +37,18 @@ The full steps are on the `/go` page.
 
 - **Android:** open `/go` in Chrome and choose Install app or Add to Home
   screen. WSU Papers is then in the Share menu.
-- **iPhone and iPad:** make a shortcut once in the Shortcuts app, which then
-  shows in the Share menu.
+- **iPhone and iPad:** add the
+  [Open in WSU Papers shortcut](https://www.icloud.com/shortcuts/7657bd2e35454fb1a62e46c60e66d877)
+  and paste in the address your server shows on its `/go` page. It is then in
+  the Share menu.
+
+<img src="misc/screenshots/iphone-shortcut.png" alt="The shortcut in the iPhone's Shortcuts app: a Text action with the server's address, then Open with the Text and Shortcut Input joined in one entry" width="300">
+
+Paste the address rather than typing it: the iPhone capitalizes the first `x`,
+and papers then open without being saved to your list. If you make your own
+shortcut, keep the address and Shortcut Input in one entry. Added with the `+`
+button, Shortcut Input becomes a second entry, and the iPhone opens two
+separate links.
 
 ## Your list
 
