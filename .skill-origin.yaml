@@ -1,0 +1,10 @@
+# Written by the skill that scaffolded this app; `webserver-upgrade` reads and
+# updates it. Commit it: it is how an update knows where this app started.
+skill: python-webserver
+commit: 905f71b5ec2e3c0b380a26c47f024952e632f459
+project_name: "WSU Papers"
+slug: wsu-papers
+port: 27981
+features: [files, api_keys, mcp, webhooks, invite_links, passwords, two_factor, metrics, backups]
+pruned: []
+tests: false

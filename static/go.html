@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="color-scheme" content="light" />
+  <title data-i18n="app.title">&nbsp;</title>
+  <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+  <link rel="icon" href="/favicon.ico" sizes="48x48" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+  <link rel="manifest" href="/site.webmanifest" />
+  <script src="/js/brand.js"></script>
+  <script src="/js/theme.js"></script>
+  <link rel="stylesheet" href="/vendor/bootstrap.min.css" />
+  <link rel="stylesheet" href="/vendor/bootstrap-icons.min.css" />
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+  <!-- /go: where a phone shares a paper to, and what the app opens on
+       (js/go.js, app/routes/papers.py). Public: everything works signed out,
+       except that nothing is saved. -->
+  <nav class="navbar app-navbar border-bottom sticky-top">
+    <div class="container-fluid gap-2">
+      <a href="/go" class="navbar-brand fw-semibold me-auto app-brand">
+        <img class="app-brand-mark" src="/icon.svg" alt="" width="28" height="28" />
+        <span class="text-truncate" data-i18n="app.title"></span>
+      </a>
+      <a href="/papers" class="btn btn-sm btn-outline-secondary" data-i18n="go.papers_link"></a>
+    </div>
+  </nav>
+
+  <main class="app-main">
+    <!-- While a shared paper is saved, just before it opens. -->
+    <div id="go-opening" class="app-loading" role="status" hidden>
+      <span class="spinner-border" aria-hidden="true"></span>
+      <span class="visually-hidden" data-i18n="go.opening"></span>
+    </div>
+
+    <div id="go-page" class="view view-active" hidden>
+      <h2 class="view-title" data-i18n="go.heading"></h2>
+
+      <section class="card">
+        <div class="card-body">
+          <p id="go-message" class="alert alert-warning" role="alert" hidden></p>
+          <form id="go-form" autocomplete="off">
+            <label for="go-input" class="form-label" data-i18n="go.input_label"></label>
+            <input id="go-input" class="form-control" type="text" inputmode="url" autocapitalize="none" spellcheck="false" required
+                   data-i18n-attr="placeholder:go.input_placeholder" aria-describedby="go-hint" />
+            <p id="go-hint" class="form-text" data-i18n="go.input_hint"></p>
+            <div class="row-actions">
+              <button type="submit" class="btn btn-primary" data-i18n="go.open_button"></button>
+              <button id="go-original" type="button" class="btn btn-outline-secondary" data-i18n="go.original_button"></button>
+            </div>
+          </form>
+        </div>
+      </section>
+
+      <!-- js/go.js opens the one for the phone in hand. -->
+      <details id="go-android" class="card card-collapse">
+        <summary class="card-header"><h3 class="card-title" data-i18n="go.android_heading"></h3></summary>
+        <div class="card-body">
+          <ol class="mb-0">
+            <li data-i18n="go.android_step_1"></li>
+            <li data-i18n="go.android_step_2"></li>
+            <li data-i18n="go.android_step_3"></li>
+          </ol>
+        </div>
+      </details>
+
+      <details id="go-iphone" class="card card-collapse">
+        <summary class="card-header"><h3 class="card-title" data-i18n="go.iphone_heading"></h3></summary>
+        <div class="card-body">
+          <p data-i18n="go.iphone_intro"></p>
+          <ol>
+            <li data-i18n="go.iphone_step_1"></li>
+            <li data-i18n="go.iphone_step_2"></li>
+            <li data-i18n="go.iphone_step_3"></li>
+            <li>
+              <span data-i18n="go.iphone_step_4"></span>
+              <div class="link-box my-2">
+                <code id="go-address"></code>
+                <button id="go-address-copy" type="button" class="btn btn-sm btn-outline-secondary" data-i18n="ui.copy"></button>
+              </div>
+            </li>
+            <li data-i18n="go.iphone_step_5"></li>
+          </ol>
+          <p class="mb-0 text-body-secondary" data-i18n="go.iphone_note"></p>
+        </div>
+      </details>
+    </div>
+  </main>
+
+  <div class="toast-container position-fixed bottom-0 end-0 p-3">
+    <div id="toast" class="toast border-0" role="status" aria-live="polite" aria-atomic="true">
+      <div class="toast-body d-flex align-items-center gap-2">
+        <span id="toast-text" class="me-auto"></span>
+        <button id="toast-action" type="button" class="btn btn-sm btn-light" hidden></button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/vendor/bootstrap.bundle.min.js"></script>
+  <script src="/js/dom.js"></script>
+  <script src="/js/i18n.js"></script>
+  <script src="/js/go.js"></script>
+</body>
+</html>
