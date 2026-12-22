@@ -1,0 +1,15 @@
+<!-- The app icon: a paper rising out of an open book, in Wright State's green
+     (#046a38) and gold (#cba052, #f8e08e), as named in static/js/theme.js.
+     The square is filled to its edges because phones round it themselves.
+     After an edit, from the project root:
+       rsvg-convert -w 512 -h 512 misc/icon/icon.svg -o static/icon.png -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" fill="#046a38"/>
+  <path fill="#ffffff" d="M170 76H290L354 140V360H158V88A12 12 0 0 1 170 76Z"/>
+  <path fill="#cba052" d="M290 76L354 140H302A12 12 0 0 1 290 128Z"/>
+  <path stroke="#046a38" stroke-width="20" stroke-linecap="round" d="M196 176H316M196 222H316"/>
+  <g stroke="#046a38" stroke-width="16" stroke-linejoin="round">
+    <path fill="#cba052" d="M256 316C216 276 150 262 76 268V396C150 390 216 402 256 438Z"/>
+    <path fill="#f8e08e" d="M256 316C296 276 362 262 436 268V396C362 390 296 402 256 438Z"/>
+  </g>
+</svg>
